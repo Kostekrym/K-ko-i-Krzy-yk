@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>Kółko i Krzyżyk PRO</title>
+
+<style>
+body {
+    font-family: Arial;
+    text-align: center;
+    background: #111;
+    color: white;
+}
+
+#board {
+    display: grid;
+    grid-template-columns: repeat(3, 100px);
+    gap: 5px;
+    justify-content: center;
+    margin-top: 20px;
+}
+
+.cell {
+    width: 100px;
+    height: 100px;
+    font-size: 40px;
+    background: #222;
+    border: 2px solid #444;
+    cursor: pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+
+.win {
+    background: green !important;
+}
+
+button {
+    padding: 10px;
+    margin: 5px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>⭕❌ Kółko i Krzyżyk PRO</h1>
+
+<button onclick="setMode('bot')">1 Gracz (AI)</button>
+<button onclick="setMode('2p')">2 Graczy</button>
+
+<h2 id="status">Wybierz tryb</h2>
+
+<div id="board"></div>
+
+<button onclick="resetGame()">Reset</button>
+
+<script>
+
+// AUDIO
+function beep(freq){
+    let ctx = new (window.AudioContext || window.webkitAudioContext)();
+    let osc = ctx.createOscillator();
+    osc.frequency.value = freq;
+    osc.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.1);
+}
+
+let board = ["","","","","","","","",""];
+let current = "X";
+let gameOver = false;
+let mode = "";
+let cells = [];
+
+const boardDiv = document.getElementById("board");
+
+for(let i=0;i<9;i++){
+    let cell = document.createElement("div");
+    cell.classList.add("cell");
+    cell.onclick = () => move(i);
+    boardDiv.appendChild(cell);
+    cells.push(cell);
+}
+
+function setMode(m){
+    mode = m;
+    resetGame();
+}
+
+function move(i){
+    if(board[i] !== "" || gameOver) return;
+
+    board[i] = current;
+    beep(600);
+    draw();
+
+    let win = checkWin();
+    if(win){
+        highlight(win);
+        document.getElementById("status").innerText = current + " wygrywa!";
+        beep(1000);
+        gameOver = true;
+        return;
+    }
+
+    if(board.every(c => c !== "")){
+        document.getElementById("status").innerText = "Remis!";
+        gameOver = true;
+        return;
+    }
+
+    current = current === "X" ? "O" : "X";
+    document.getElementById("status").innerText = "Ruch: " + current;
+
+    if(mode === "bot" && current === "O"){
+        setTimeout(aiMove, 400);
+    }
+}
+
+function aiMove(){
+    // 1. spróbuj wygrać
+    for(let i=0;i<9;i++){
+        if(board[i]===""){
+            board[i]="O";
+            if(checkWin()){
+                move(i);
+                board[i]="";
+                return;
+            }
+            board[i]="";
+        }
+    }
+
+    // 2. blokuj gracza
+    for(let i=0;i<9;i++){
+        if(board[i]===""){
+            board[i]="X";
+            if(checkWin()){
+                board[i]="";
+                move(i);
+                return;
+            }
+            board[i]="";
+        }
+    }
+
+    // 3. losowy ruch
+    let empty = board.map((v,i)=>v===""?i:null).filter(v=>v!==null);
+    let r = empty[Math.floor(Math.random()*empty.length)];
+    move(r);
+}
+
+function draw(){
+    for(let i=0;i<9;i++){
+        cells[i].innerText = board[i];
+    }
+}
+
+function checkWin(){
+    const wins = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+    ];
+
+    for(let w of wins){
+        if(board[w[0]] &&
+           board[w[0]]===board[w[1]] &&
+           board[w[1]]===board[w[2]]){
+            return w;
+        }
+    }
+    return null;
+}
+
+function highlight(w){
+    w.forEach(i => cells[i].classList.add("win"));
+}
+
+function resetGame(){
+    board = ["","","","","","","","",""];
+    current = "X";
+    gameOver = false;
+
+    cells.forEach(c => {
+        c.innerText="";
+        c.classList.remove("win");
+    });
+
+    document.getElementById("status").innerText = "Ruch: X";
+}
+
+</script>
+
+</body>
+</html>
